@@ -348,3 +348,9 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
+
+# 話し言葉の記録は公開しない
+domain/stories/
+domain/questions.md
+domain/sources.json
+domain/private/

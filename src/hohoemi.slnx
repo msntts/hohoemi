@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="../tests/Hohoemi.Tests/Hohoemi.Tests.csproj" />
+  <Project Path="Hohoemi.App/Hohoemi.App.csproj" />
+  <Project Path="Hohoemi.Core/Hohoemi.Core.csproj" />
+</Solution>

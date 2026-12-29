@@ -1,0 +1,14 @@
+{
+ "command": "dotnet test --solution src/hohoemi.slnx",
+ "timeout": 120,
+ "breakages": [
+  {"name": "切れていても送れたと答える", "for": "F3", "file": "src/Hohoemi.Core/MqttChannel.cs", "find": "if (!IsConnected) return false;", "replace": "if (!IsConnected) return true;"},
+  {"name": "送信の失敗を送れたことにする", "for": "F3", "file": "src/Hohoemi.App/SenderViewModel.cs", "find": "Error = sent ? \"\" : \"送れませんでした\";", "replace": "Error = \"\"; sent = true;"},
+  {"name": "コメントがクリックを奪う", "file": "src/Hohoemi.App/OverlayWindow.xaml.cs", "find": "| Transparent | ToolWindow", "replace": "| ToolWindow"},
+  {"name": "旧版が読めない形で送る", "file": "src/Hohoemi.Core/CommentPayload.cs", "find": "Convert.ToBase64String(Encoding.UTF8.GetBytes(comment.Text))", "replace": "comment.Text"},
+  {"name": "一度切れたらつなぎ直さない", "file": "src/Hohoemi.Core/MqttChannel.cs", "find": "                    SetConnected(_client.IsConnected);", "replace": "                    SetConnected(_client.IsConnected); return;"},
+  {"name": "同じ名前の人が互いを切る", "file": "src/Hohoemi.Core/MqttChannel.cs", "find": "{user}-{Guid.NewGuid():N}", "replace": "{user}"},
+  {"name": "前のコメントに重なる", "file": "src/Hohoemi.Core/LaneAllocator.cs", "find": "if (elapsed >= 1) return 0;", "replace": "if (elapsed >= 0) return 0;"},
+  {"name": "左から右へ流れる", "file": "src/Hohoemi.App/OverlayWindow.xaml.cs", "find": "new DoubleAnimation(Stage.ActualWidth, -visual.Width, _crossTime)", "replace": "new DoubleAnimation(-visual.Width, Stage.ActualWidth, _crossTime)"}
+ ]
+}
