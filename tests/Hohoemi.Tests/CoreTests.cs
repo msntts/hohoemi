@@ -39,6 +39,15 @@ public class CoreTests
         Assert.AreEqual(200, comment.Text.Length);
     }
 
+    [TestMethod, TestCategory("T18")]
+    public void T18_おかしな色の指定は白で流す()
+    {
+        foreach (var color in new[] { "red", "#12", "#GGGGGG", "#FFFFFF\n", "", "sc#1,1,1,1" })
+            Assert.IsNull(CommentPayload.FromBytes(CommentPayload.ToBytes(new Comment("a", "b", null, color))).Color, color);
+        Assert.AreEqual("#12abEF",
+            CommentPayload.FromBytes(CommentPayload.ToBytes(new Comment("a", "b", null, "#12abEF"))).Color);
+    }
+
     [TestMethod, TestCategory("T02")]
     public void T02_旧版の設定ファイルを読める()
     {

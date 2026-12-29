@@ -36,6 +36,17 @@ public partial class OverlayWindow : Window
         set { field = value; _lanes = null; }
     } = TextSize.All[1];
 
+    /// <summary>止めると、流れている途中のコメントもすぐ消す。</summary>
+    public bool IsShowing
+    {
+        get;
+        set
+        {
+            field = value;
+            if (!value) Stage.Children.Clear();
+        }
+    } = true;
+
     public IEnumerable<FrameworkElement> Flowing => Stage.Children.Cast<FrameworkElement>();
 
     public void Cover(Display display)
@@ -48,7 +59,7 @@ public partial class OverlayWindow : Window
 
     public void Add(Comment comment)
     {
-        if (string.IsNullOrWhiteSpace(comment.Text)) return;
+        if (!IsShowing || string.IsNullOrWhiteSpace(comment.Text)) return;
 
         var reaction = comment.ReactionId is { } id ? _reactions.GetValueOrDefault(id) : null;
         var size = TextSize.Pixels;
@@ -65,7 +76,7 @@ public partial class OverlayWindow : Window
     {
         if (reaction?.Image is { } path && File.Exists(path))
             return new Image { Source = LoadImage(path), Height = size * 1.4, Width = size * 1.4 };
-        return new CommentVisual(comment.Text, size, VisualTreeHelper.GetDpi(this).DpiScaleX);
+        return new CommentVisual(comment.Text, size, VisualTreeHelper.GetDpi(this).DpiScaleX, comment.Color);
     }
 
     private static BitmapImage LoadImage(string path)

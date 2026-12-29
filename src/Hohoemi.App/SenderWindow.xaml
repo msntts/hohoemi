@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="clr-namespace:Hohoemi.App"
-        Title="hohoemi" Width="600" SizeToContent="Height" MinWidth="360" ResizeMode="CanMinimize"
+        Title="hohoemi" Width="680" SizeToContent="Height" MinWidth="360" ResizeMode="CanMinimize"
         Topmost="True" FontFamily="Yu Gothic UI" FontSize="14"
         FocusManager.FocusedElement="{Binding ElementName=Input}">
   <Window.Resources>
@@ -41,7 +41,15 @@
             Visibility="{Binding IsDisconnected, Converter={StaticResource WhenTrue}}">
       <TextBlock Foreground="White" TextWrapping="Wrap" Text="切断中です。つなぎ直しています" />
     </Border>
+    <Border Background="#33808080" CornerRadius="6" Padding="10,6" Margin="0,0,0,10"
+            Visibility="{Binding IsStopped, Converter={StaticResource WhenTrue}}">
+      <TextBlock TextWrapping="Wrap" Text="画面に流すのを止めています。届いたコメントは履歴で見られます" />
+    </Border>
     <DockPanel>
+      <ToggleButton x:Name="ColorButton" Margin="0,0,8,0" ToolTip="文字の色を選ぶ" AutomationProperties.Name="文字の色を選ぶ"
+                    IsChecked="{Binding IsColorsOpen}">
+        <Ellipse Width="16" Height="16" Fill="{Binding SelectedColor}" Stroke="#80808080" />
+      </ToggleButton>
       <Button DockPanel.Dock="Right" Margin="8,0,0,0" IsDefault="True" Command="{Binding SendCommand}"
               Style="{DynamicResource AccentButtonStyle}" Content="送る" VerticalAlignment="Stretch" />
       <TextBox x:Name="Input" MaxLength="100" VerticalContentAlignment="Center"
@@ -60,6 +68,8 @@
     <DockPanel Margin="0,8,0,0">
       <ToggleButton x:Name="SettingsButton" DockPanel.Dock="Right" VerticalAlignment="Top" Content="設定" />
       <Button DockPanel.Dock="Right" VerticalAlignment="Top" Margin="0,0,6,0" Content="履歴" Click="HistoryClick" />
+      <CheckBox DockPanel.Dock="Right" VerticalAlignment="Top" MinWidth="0" Margin="0,0,10,0" Content="画面に流す"
+                IsChecked="{Binding IsShowing}" />
       <WrapPanel>
         <ItemsControl ItemsSource="{Binding Reactions}" Focusable="False">
           <ItemsControl.ItemsPanel>
@@ -79,6 +89,27 @@
                       AutomationProperties.Name="ほかの絵文字を選ぶ" IsChecked="{Binding IsPaletteOpen}" />
       </WrapPanel>
     </DockPanel>
+
+    <Popup PlacementTarget="{Binding ElementName=ColorButton}" IsOpen="{Binding IsColorsOpen}"
+           StaysOpen="False" AllowsTransparency="True">
+      <Border Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" CornerRadius="8" Padding="6"
+              BorderBrush="#55808080" BorderThickness="1">
+        <ItemsControl ItemsSource="{Binding Colors}" Focusable="False">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Style="{StaticResource EmojiButton}" CommandParameter="{Binding}"
+                      AutomationProperties.Name="{Binding}"
+                      Command="{Binding DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+                <Ellipse Fill="{Binding}" Stroke="#80808080" Margin="2" />
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </Popup>
 
     <Popup PlacementTarget="{Binding ElementName=PaletteButton}" IsOpen="{Binding IsPaletteOpen}"
            StaysOpen="False" AllowsTransparency="True">

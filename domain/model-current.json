@@ -1,0 +1,127 @@
+{
+  "domain": "コメントの送受信と表示（現行コードの動き）",
+  "variables": {
+    "入力欄": {"values": ["空か空白だけ", "文字あり"], "initial": "空か空白だけ"},
+    "配送中のコメント": {"values": ["なし", "空か空白だけ", "文字あり"], "initial": "なし"},
+    "流れるコメント": {"values": ["なし", "空か空白だけ", "文字あり"], "initial": "なし"},
+    "コメント表示": {"values": ["オン", "オフ"], "initial": "オン"},
+    "ビューア": {"values": ["隠れている", "表示中"], "initial": "隠れている"},
+    "ビューアの一覧": {"values": ["取りこぼしなし", "取りこぼしあり"], "initial": "取りこぼしなし"}
+  },
+  "actions": [
+    {
+      "id": "A1",
+      "text": "利用者が入力欄にコメントを書く",
+      "when": {"入力欄": "空か空白だけ"},
+      "set": {"入力欄": "文字あり"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/View/HohoemiClientSenderView.Designer.cs", "quote": "this._commentText = new System.Windows.Forms.TextBox();"}
+    },
+    {
+      "id": "A2",
+      "text": "利用者がコメントを送信し、成功して入力欄が空になる",
+      "when": {"入力欄": "文字あり", "配送中のコメント": "なし"},
+      "set": {"入力欄": "空か空白だけ", "配送中のコメント": "文字あり"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/View/HohoemiClientSenderView.cs", "quote": "_commentText.Text = string.Empty;"}
+    },
+    {
+      "id": "A3",
+      "text": "利用者が空か空白だけのまま送信する（送信側では止めない）",
+      "when": {"入力欄": "空か空白だけ", "配送中のコメント": "なし"},
+      "set": {"配送中のコメント": "空か空白だけ"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/View/HohoemiClientSenderView.cs", "quote": "if (_sndVm.Send(user, _commentText.Text))"}
+    },
+    {
+      "id": "A4",
+      "text": "送信の戻り値が0以下で、入力欄の文字が残る（知らせは出ない）",
+      "when": {"入力欄": "文字あり", "配送中のコメント": "なし"},
+      "set": {"入力欄": "文字あり"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/Model/Communicator.cs", "quote": "return _comm.Send(user, message) > 0;"}
+    },
+    {
+      "id": "A5",
+      "text": "同じチャンネルのほかの人のコメントが送られてくる",
+      "when": {"配送中のコメント": "なし"},
+      "set": {"配送中のコメント": "文字あり"},
+      "origin": "code",
+      "source": {"file": "HohoemiCommunicationLib/CommunicatorImpl/MqttCommunicator.cs", "quote": "_client.Subscribe(new string[] { _channerl }, new byte[] { 2 });"}
+    },
+    {
+      "id": "A6",
+      "text": "空か空白だけのコメントを受信し、どこにも出さずに捨てる",
+      "when": {"配送中のコメント": "空か空白だけ"},
+      "set": {"配送中のコメント": "なし"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/Model/Communicator.cs", "quote": "if (!string.IsNullOrWhiteSpace(e.Message))"}
+    },
+    {
+      "id": "A7",
+      "text": "ビューアが隠れている間に受信し、画面には流すが一覧には残さない",
+      "when": {"配送中のコメント": "文字あり", "ビューア": "隠れている"},
+      "set": {"配送中のコメント": "なし", "流れるコメント": "文字あり", "ビューアの一覧": "取りこぼしあり"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/View/HohoemiCommentViewer.cs", "quote": "if (Visible)"}
+    },
+    {
+      "id": "A8",
+      "text": "ビューアの表示中に受信し、画面に流して一覧にも足す",
+      "when": {"配送中のコメント": "文字あり", "ビューア": "表示中"},
+      "set": {"配送中のコメント": "なし", "流れるコメント": "文字あり"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/View/HohoemiCommentViewer.cs", "quote": "_commentList.Items.Add(item);"}
+    },
+    {
+      "id": "A9",
+      "text": "流れるコメントが画面の右端を越えて消える（表示オフの間も進む）",
+      "when": {"流れるコメント": "文字あり"},
+      "set": {"流れるコメント": "なし"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/View/HohoemiClientView.cs", "quote": "Controls.Remove(comment);"}
+    },
+    {
+      "id": "A10",
+      "text": "利用者がコメント表示をオフにする",
+      "when": {"コメント表示": "オン"},
+      "set": {"コメント表示": "オフ"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/View/HohoemiClientSenderView.cs", "quote": "_isCommentVisible = !_isCommentVisible;"}
+    },
+    {
+      "id": "A11",
+      "text": "利用者がコメント表示をオンに戻す",
+      "when": {"コメント表示": "オフ"},
+      "set": {"コメント表示": "オン"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/View/HohoemiClientSenderView.cs", "quote": "_clntView.ChangeCommentVisibility(_isCommentVisible);"}
+    },
+    {
+      "id": "A12",
+      "text": "利用者がコメントビューアを開く",
+      "when": {"ビューア": "隠れている"},
+      "set": {"ビューア": "表示中"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/View/HohoemiClientSenderView.cs", "quote": "_cmntView.Show();"}
+    },
+    {
+      "id": "A13",
+      "text": "利用者がツールバーのボタンか×ボタンでコメントビューアを隠す",
+      "when": {"ビューア": "表示中"},
+      "set": {"ビューア": "隠れている"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/View/HohoemiCommentViewer.cs", "quote": "// その代わり隠れる\n                Hide();"}
+    }
+  ],
+  "forbidden": [
+    {
+      "id": "F1",
+      "text": "空か空白だけのコメントが画面に流れる",
+      "when": {"流れるコメント": "空か空白だけ"},
+      "origin": "code",
+      "source": {"file": "HohoemiClient/Model/Communicator.cs", "quote": "if (!string.IsNullOrWhiteSpace(e.Message))"}
+    }
+  ],
+  "ends": [{"配送中のコメント": "なし", "流れるコメント": "なし"}]
+}

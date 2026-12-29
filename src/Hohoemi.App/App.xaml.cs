@@ -47,6 +47,7 @@ public partial class App : Application
         viewModel.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(SenderViewModel.SelectedTextSize)) overlay.TextSize = viewModel.SelectedTextSize;
+            if (change.PropertyName == nameof(SenderViewModel.IsShowing)) overlay.IsShowing = viewModel.IsShowing;
             if (change.PropertyName == nameof(SenderViewModel.SelectedDisplay)) overlay.Cover(viewModel.SelectedDisplay!);
         };
         SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(() => viewModel.Displays = Display.All());

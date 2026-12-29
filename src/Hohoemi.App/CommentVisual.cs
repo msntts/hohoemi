@@ -14,17 +14,23 @@ public sealed class CommentVisual : FrameworkElement
         new FontFamily("BIZ UDPGothic, Yu Gothic UI, Meiryo, Segoe UI Emoji"),
         FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
-    private static readonly Brush EdgeBrush = Frozen(new SolidColorBrush(Color.FromArgb(0xE0, 0x10, 0x14, 0x1C)));
+    private static readonly Brush DarkEdge = Frozen(new SolidColorBrush(Color.FromArgb(0xE0, 0x10, 0x14, 0x1C)));
+    private static readonly Brush LightEdge = Frozen(new SolidColorBrush(Color.FromArgb(0xE0, 0xFF, 0xFF, 0xFF)));
 
     private readonly List<Geometry> _shapes = [];
     private readonly List<(ImageSource Image, Rect Area)> _emoji = [];
     private readonly Pen _edge;
+    private readonly Brush _fill;
 
     /// <param name="scale">画面の拡大率。絵文字を実際のピクセルに合わせて描くため。</param>
-    public CommentVisual(string text, double fontSize, double scale)
+    public CommentVisual(string text, double fontSize, double scale, string? color = null)
     {
         var edge = fontSize * 0.13;
-        _edge = Frozen(new Pen(EdgeBrush, edge) { LineJoin = PenLineJoin.Round });
+        var fill = color is null ? Colors.White : (Color)ColorConverter.ConvertFromString(color);
+        _fill = Frozen(new SolidColorBrush(fill));
+        // 暗い色が届いたら、縁を明るくして読めるようにする
+        var isDark = 0.299 * fill.R + 0.587 * fill.G + 0.114 * fill.B < 90;
+        _edge = Frozen(new Pen(isDark ? LightEdge : DarkEdge, edge) { LineJoin = PenLineJoin.Round });
 
         var lineHeight = Format("あ", fontSize).Height;
         var x = edge;
@@ -47,10 +53,12 @@ public sealed class CommentVisual : FrameworkElement
         Height = lineHeight + edge * 2;
     }
 
+    public Color Fill => ((SolidColorBrush)_fill).Color;
+
     protected override void OnRender(DrawingContext dc)
     {
         foreach (var shape in _shapes) dc.DrawGeometry(null, _edge, shape);
-        foreach (var shape in _shapes) dc.DrawGeometry(Brushes.White, null, shape);
+        foreach (var shape in _shapes) dc.DrawGeometry(_fill, null, shape);
         foreach (var (image, area) in _emoji) dc.DrawImage(image, area);
     }
 

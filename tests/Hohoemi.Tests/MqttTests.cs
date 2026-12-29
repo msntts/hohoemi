@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
 using Hohoemi.Core;
 
 namespace Hohoemi.Tests;
@@ -45,6 +47,46 @@ public class MqttTests
         Assert.IsFalse(await a.SendAsync(new Comment("a", "止まった直後")));
         await Support.WaitUntil(() => !a.IsConnected, "切断に気づく");
         Assert.IsFalse(await a.SendAsync(new Comment("a", "気づいた後")));
+    }
+
+    [TestMethod, TestCategory("T08"), TestCategory("F3")]
+    [DataRow(true, DisplayName = "送った直後に切れる")]
+    [DataRow(false, DisplayName = "返事が来ないまま")]
+    public async Task T08_F3_届いたと返事が来なければ送れたことにしない(bool close)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var server = AnswerAllButCommentsAsync(listener, close);
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        await using (var a = new MqttChannel(new ConnectionSettings("127.0.0.1", port, "team"), "a",
+            TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(1)))
+        {
+            a.Start();
+            await Support.WaitUntil(() => a.IsConnected, "接続");
+            Assert.IsFalse(await a.SendAsync(new Comment("a", "届いたか分からない")));
+        }
+        await server;
+    }
+
+    /// <summary>接続と受信の登録には返事をし、コメントには返事をしない中継サーバー。</summary>
+    private static async Task AnswerAllButCommentsAsync(TcpListener listener, bool close)
+    {
+        using var client = await listener.AcceptTcpClientAsync();
+        var stream = client.GetStream();
+        var packet = new byte[4096];
+        try
+        {
+            while (await stream.ReadAsync(packet) > 0)
+            {
+                switch (packet[0] >> 4)
+                {
+                    case 1: await stream.WriteAsync(new byte[] { 0x20, 2, 0, 0 }); break;
+                    case 8: await stream.WriteAsync(new byte[] { 0x90, 3, packet[2], packet[3], 2 }); break;
+                    case 3 when close: return;
+                }
+            }
+        }
+        catch (IOException) { } // 相手が先に切った
     }
 
     [TestMethod, TestCategory("T13")]

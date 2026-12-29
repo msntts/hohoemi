@@ -27,6 +27,7 @@ public sealed class SenderViewModel : INotifyPropertyChanged
         SendCommand = new AsyncCommand(_ => SendTextAsync());
         ReactCommand = new AsyncCommand(r => r is Reaction reaction ? ReactAsync(reaction) : Task.CompletedTask);
         PickCommand = new AsyncCommand(e => e is string emoji ? PickAsync(emoji) : Task.CompletedTask);
+        PickColorCommand = new AsyncCommand(c => { if (c is string color) PickColor(color); return Task.CompletedTask; });
         channel.ConnectionChanged += () => Changed(nameof(IsDisconnected));
         ShowRecent();
     }
@@ -40,11 +41,13 @@ public sealed class SenderViewModel : INotifyPropertyChanged
         ("😀 😆 🤣 😊 😍 🥰 😎 🤔 🤨 😴 😭 😱 🥺 😡 🤯 🥳 🙏 🙌 💪 👌 ✌️ 👋 🤝 🙇 " +
          "💯 🔥 ✨ ⭐ 💡 💦 💤 💢 ❓ ❗ ✅ ❌ ☕ 🍺 🍣 🍕 🍰 🐱 🐶 🦀 🚀 🎵 🌸 👀").Split(' ');
 
+    public IReadOnlyList<string> Colors => TextColors.All;
     public IReadOnlyList<TextSize> TextSizes => TextSize.All;
 
     public ICommand SendCommand { get; }
     public ICommand ReactCommand { get; }
     public ICommand PickCommand { get; }
+    public ICommand PickColorCommand { get; }
 
     public bool IsDisconnected => !_channel.IsConnected;
 
@@ -65,6 +68,24 @@ public sealed class SenderViewModel : INotifyPropertyChanged
         get;
         set { field = value; Changed(); }
     }
+
+    public bool IsColorsOpen
+    {
+        get;
+        set { field = value; Changed(); }
+    }
+
+    /// <summary>届いたコメントを、自分の画面に流すか。止めている間も履歴には残る。</summary>
+    public bool IsShowing
+    {
+        get;
+        set { field = value; Changed(); Changed(nameof(IsStopped)); }
+    } = true;
+
+    public bool IsStopped => !IsShowing;
+
+    /// <summary>送るコメントの文字の色。</summary>
+    public string SelectedColor => TextColors.Find(_settings.TextColor);
 
     public TextSize SelectedTextSize
     {
@@ -91,12 +112,21 @@ public sealed class SenderViewModel : INotifyPropertyChanged
 
     private async Task SendTextAsync()
     {
-        var text = Text.Trim();
-        if (text.Length == 0) return;
-        if (await SendAsync(new Comment(_sender, text))) Text = "";
+        var sent = Text;
+        if (string.IsNullOrWhiteSpace(sent)) return;
+        if (!await SendAsync(new Comment(_sender, sent.Trim(), Color: SelectedColor))) return;
+        // 返事を待つ間に書き足された分は、まだ送っていないので残す
+        Text = Text.StartsWith(sent, StringComparison.Ordinal) ? Text[sent.Length..] : Text;
     }
 
     private Task ReactAsync(Reaction reaction) => SendAsync(new Comment(_sender, reaction.Emoji, reaction.Id));
+
+    private void PickColor(string color)
+    {
+        IsColorsOpen = false;
+        Remember(_settings with { TextColor = color });
+        Changed(nameof(SelectedColor));
+    }
 
     private async Task PickAsync(string emoji)
     {

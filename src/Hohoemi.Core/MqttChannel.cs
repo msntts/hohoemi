@@ -8,27 +8,28 @@ namespace Hohoemi.Core;
 /// <summary>MQTT でコメントをやり取りする。切れたら、つながるまでつなぎ直す。</summary>
 public sealed class MqttChannel : ICommentChannel, IAsyncDisposable
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
-
     private readonly IMqttClient _client = new MqttClientFactory().CreateMqttClient();
     private readonly MqttClientOptions _options;
     private readonly string _topic;
     private readonly TimeSpan _retryInterval;
+    private readonly TimeSpan _timeout;
     private readonly CancellationTokenSource _stop = new();
     private Task _loop = Task.CompletedTask;
     private volatile bool _isConnected;
 
-    public MqttChannel(ConnectionSettings settings, string user, TimeSpan? retryInterval = null)
+    public MqttChannel(ConnectionSettings settings, string user, TimeSpan? retryInterval = null,
+        TimeSpan? timeout = null)
     {
         _topic = settings.Channel;
         _retryInterval = retryInterval ?? TimeSpan.FromSeconds(2);
+        _timeout = timeout ?? TimeSpan.FromSeconds(5);
         _options = new MqttClientOptionsBuilder()
             .WithTcpServer(settings.Host, settings.Port)
             .WithProtocolVersion(MqttProtocolVersion.V311)
             // 同じ名前の人が同じチャンネルにいても、互いを切らないよう毎回変える
             .WithClientId($"{user}-{Guid.NewGuid():N}")
             .WithKeepAlivePeriod(TimeSpan.FromSeconds(5))
-            .WithTimeout(Timeout)
+            .WithTimeout(_timeout)
             .Build();
 
         _client.ApplicationMessageReceivedAsync += e =>
@@ -55,7 +56,7 @@ public sealed class MqttChannel : ICommentChannel, IAsyncDisposable
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-            timeout.CancelAfter(Timeout);
+            timeout.CancelAfter(_timeout);
             // 中継サーバーが受け取ったと返事をするまで待つ
             var result = await _client.PublishAsync(new MqttApplicationMessageBuilder()
                 .WithTopic(_topic)

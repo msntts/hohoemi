@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Windows.Threading;
 using Hohoemi.App;
+using Hohoemi.Core;
 using MQTTnet.Server;
 
 [assembly: DoNotParallelize]
@@ -39,6 +40,34 @@ internal static class Support
             await Task.Delay(20);
         }
     }
+}
+
+/// <summary>届くときと返事が来るときを、テストから決められる通り道。</summary>
+internal sealed class ManualChannel : ICommentChannel
+{
+    private TaskCompletionSource<bool>? _reply;
+    private Comment? _sending;
+
+    public bool IsConnected
+    {
+        get;
+        set { field = value; ConnectionChanged?.Invoke(); }
+    } = true;
+
+    public event Action? ConnectionChanged;
+    public event Action<Comment>? Arrived;
+
+    public Task<bool> SendAsync(Comment comment)
+    {
+        if (!IsConnected) return Task.FromResult(false);
+        _sending = comment;
+        _reply = new TaskCompletionSource<bool>();
+        return _reply.Task;
+    }
+
+    public void FromOther(Comment comment) => Arrived?.Invoke(comment);
+    public void Deliver() => Arrived?.Invoke(_sending!);
+    public void Reply(bool sent) => _reply!.SetResult(sent);
 }
 
 /// <summary>テストの中だけで動く中継サーバー。</summary>

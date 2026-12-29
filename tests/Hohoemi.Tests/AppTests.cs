@@ -181,6 +181,59 @@ public class AppTests
         Assert.AreEqual("大事な一言", _arrived.Single().Text);
     }
 
+    [TestMethod, TestCategory("T16")]
+    [DataRow("1つ目", "1つ目つづき", "つづき")]
+    [DataRow("1つ目", "書き直した2つ目", "書き直した2つ目")]
+    [DataRow("1つ目", "1つ目", "")]
+    public void T16_返事を待つ間に書いた文は消えない(string sent, string whileWaiting, string left)
+    {
+        var channel = new ManualChannel();
+        var viewModel = new SenderViewModel(channel, [], "taro", _settings, [Support.Main]) { Text = sent };
+        viewModel.SendCommand.Execute(null);
+        viewModel.Text = whileWaiting;
+        channel.Reply(true);
+        Assert.AreEqual(left, viewModel.Text);
+    }
+
+    [STATestMethod, TestCategory("T17")]
+    public void T17_止めると流れている分も消え届いても流れない()
+    {
+        var overlay = Overlay();
+        try
+        {
+            overlay.Add(new Comment("a", "流れている途中"));
+            overlay.Add(new Comment("a", "👏", "clap"));
+            overlay.IsShowing = false;
+            Assert.IsFalse(overlay.Flowing.Any());
+            overlay.Add(new Comment("a", "止めている間"));
+            overlay.Add(new Comment("a", "👏", "clap"));
+            Assert.IsFalse(overlay.Flowing.Any());
+            overlay.IsShowing = true;
+            Assert.IsFalse(overlay.Flowing.Any(), "止めている間の分が、あとから流れてきた");
+            overlay.Add(new Comment("a", "再開したあと"));
+            Assert.HasCount(1, overlay.Flowing.ToList());
+        }
+        finally { overlay.Close(); }
+    }
+
+    [STATestMethod, TestCategory("T18")]
+    public void T18_選んだ色で受け取った側の画面に流れる()
+    {
+        var viewModel = Open();
+        viewModel.PickColorCommand.Execute("#FF6B6B");
+        viewModel.Text = "赤で送る";
+        viewModel.SendCommand.Execute(null);
+        var overlay = Overlay();
+        try
+        {
+            overlay.Add(CommentPayload.FromBytes(CommentPayload.ToBytes(_arrived.Single())));
+            overlay.Add(new Comment("旧版の人", "色の指定なし"));
+            var colors = overlay.Flowing.Cast<CommentVisual>().Select(c => c.Fill.ToString()).ToArray();
+            CollectionAssert.AreEqual(new[] { "#FFFF6B6B", "#FFFFFFFF" }, colors);
+        }
+        finally { overlay.Close(); }
+    }
+
     [TestMethod, TestCategory("T10")]
     public void T10_一覧から選んだ絵文字が反応として送られる()
     {
@@ -228,10 +281,12 @@ public class AppTests
     {
         var first = Open();
         first.SelectedTextSize = TextSize.Find("特大");
+        first.PickColorCommand.Execute("#FFD93D");
         foreach (var emoji in new[] { "🍣", "🔥", "🚀", "🐱", "🔥", "👀" }) first.PickCommand.Execute(emoji);
 
         var second = Open();
         Assert.AreEqual("特大", second.SelectedTextSize.Name);
+        Assert.AreEqual("#FFD93D", second.SelectedColor);
         CollectionAssert.AreEqual(new[] { "👀", "🔥", "🐱", "🚀" },
             second.Reactions.Where(r => r.Id == Reaction.AnyEmojiId).Select(r => r.Emoji).ToArray());
     }
