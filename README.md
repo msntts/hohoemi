@@ -5,6 +5,8 @@
 
 ## 使い方
 
+実行には [.NET 11 デスクトップ ランタイム](https://dotnet.microsoft.com/download/dotnet/11.0) が必要です。
+
 1. MQTT の中継サーバー ([mosquitto](https://mosquitto.org/) など) を用意する
 2. `Hohoemi.exe` と同じフォルダーの `hohoemi.conf` を書き換える
 
