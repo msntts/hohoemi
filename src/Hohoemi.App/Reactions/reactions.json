@@ -1,0 +1,8 @@
+[
+  { "id": "clap",  "emoji": "👏", "motion": "rain" },
+  { "id": "laugh", "emoji": "😂", "motion": "bounce" },
+  { "id": "wow",   "emoji": "😮", "motion": "big" },
+  { "id": "good",  "emoji": "👍", "motion": "bounce" },
+  { "id": "heart", "emoji": "❤️", "motion": "rain" },
+  { "id": "party", "emoji": "🎉", "motion": "rain" }
+]

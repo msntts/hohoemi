@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <EnableMSTestRunner>true</EnableMSTestRunner>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <PackageReference Include="MSTest" Version="[4.5.3]" />
+    <PackageReference Include="MQTTnet.Server" Version="[5.2.0.1603]" />
+    <ProjectReference Include="..\..\src\Hohoemi.App\Hohoemi.App.csproj" />
+    <Content Include="..\..\domain\paths.json" CopyToOutputDirectory="PreserveNewest" Link="paths.json" />
+  </ItemGroup>
+</Project>
