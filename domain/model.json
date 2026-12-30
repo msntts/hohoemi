@@ -81,7 +81,10 @@
         "コメント": "届いた",
         "履歴": "アプリの中だけ"
       },
-      "origin": "guess"
+      "origin": "decision",
+      "source": {
+        "id": "D15"
+      }
     },
     {
       "id": "A13",
@@ -94,7 +97,10 @@
       "set": {
         "送信結果": "送れた"
       },
-      "origin": "guess"
+      "origin": "fact",
+      "source": {
+        "check": "MqttChannel は QoS 2 で送り、中継サーバーの返事 (IsSuccess) で送れたと判断する"
+      }
     },
     {
       "id": "A14",
@@ -106,7 +112,10 @@
       "set": {
         "送信結果": "送れなかった"
       },
-      "origin": "guess"
+      "origin": "decision",
+      "source": {
+        "id": "D10"
+      }
     },
     {
       "id": "A2",
@@ -129,7 +138,10 @@
       "set": {
         "コメント": "流れ終わった"
       },
-      "origin": "guess"
+      "origin": "decision",
+      "source": {
+        "id": "L01"
+      }
     },
     {
       "id": "A7",
@@ -140,7 +152,10 @@
       "set": {
         "接続": "切れている"
       },
-      "origin": "guess"
+      "origin": "fact",
+      "source": {
+        "check": "通信はいつでも切れる"
+      }
     },
     {
       "id": "A8",
@@ -156,7 +171,10 @@
       "set": {
         "接続": "つながっている"
       },
-      "origin": "guess"
+      "origin": "decision",
+      "source": {
+        "id": "D01"
+      }
     },
     {
       "id": "A10",
@@ -173,7 +191,10 @@
         "送信結果": "送れなかった",
         "到達": "届いていない"
       },
-      "origin": "guess"
+      "origin": "decision",
+      "source": {
+        "id": "D10"
+      }
     },
     {
       "id": "A11",
@@ -231,7 +252,10 @@
         "表示": "止める",
         "コメント": "流れ終わった"
       },
-      "origin": "guess"
+      "origin": "decision",
+      "source": {
+        "id": "D19"
+      }
     },
     {
       "id": "A18",
